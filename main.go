@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"strconv"
 	"time"
@@ -20,7 +19,7 @@ type Entry struct {
 }
 
 func main() {
-	useRemote := flag.Bool("r", true, "use JSONBin data")
+	useRemote := flag.Bool("r", false, "use JSONBin data")
 	accountFileName := flag.String("a", "", "account json file")
 	key := flag.String("k", "", "JSONBin API-key")
 	binId := flag.String("b", "", "JSONBin Bin ID")
@@ -89,7 +88,7 @@ func drawAccount(account *[]Entry, filePath string) error {
 
 func getLocalAcconut(accountFileName string) (*[]Entry, error) {
 	account := []Entry{}
-	bytes, err := ioutil.ReadFile(accountFileName)
+	bytes, err := os.ReadFile(accountFileName)
 	if err != nil {
 		return &account, err
 	}
@@ -138,7 +137,7 @@ func writeLocalNewAccount(newAccount *[]Entry, accountFileName string) error {
 	if err != nil {
 		return err
 	}
-	return ioutil.WriteFile(accountFileName, newBytes, 0666)
+	return os.WriteFile(accountFileName, newBytes, 0666)
 }
 
 func writeRemoteNewAccount(newAccount *[]Entry, binName, binId, key string) error {
