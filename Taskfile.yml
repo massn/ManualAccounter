@@ -1,0 +1,42 @@
+version: '3'
+
+# Local settings are read from .env (git-ignored). See .env.example.
+dotenv: ['.env']
+
+tasks:
+  build:
+    desc: Build the binary
+    cmds:
+      - go build -o main .
+    sources:
+      - '**/*.go'
+      - go.mod
+      - go.sum
+    generates:
+      - main
+
+  serve:
+    desc: Start the chart server (extra flags after --, e.g. task serve -- -addr 127.0.0.1:9000)
+    deps: [build]
+    cmds:
+      - ./main serve -data "${DATA_DIR:-data}" {{.CLI_ARGS}}
+
+  data:clone:
+    desc: Clone the data repository into DATA_DIR
+    preconditions:
+      - sh: test -n "$DATA_REPO_URL"
+        msg: DATA_REPO_URL is not set. Copy .env.example to .env and fill it in.
+    cmds:
+      - git clone "$DATA_REPO_URL" "${DATA_DIR:-data}"
+
+  data:pull:
+    desc: Fetch the latest data
+    cmds:
+      - git -C "${DATA_DIR:-data}" pull --ff-only
+
+  data:push:
+    desc: Commit (dated message) and push the data changes
+    cmds:
+      - git -C "${DATA_DIR:-data}" add -A
+      - 'git -C "${DATA_DIR:-data}" diff --cached --quiet || git -C "${DATA_DIR:-data}" commit -m "update: $(date +%Y-%m-%d)"'
+      - git -C "${DATA_DIR:-data}" push

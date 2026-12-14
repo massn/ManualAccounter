@@ -2,4 +2,4 @@
 *.html
 /data/
 /charts/
-/config.mk
+/.env
