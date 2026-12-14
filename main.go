@@ -19,6 +19,14 @@ type Entry struct {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "serve" {
+		if err := serve(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	useRemote := flag.Bool("r", false, "use JSONBin data")
 	accountFileName := flag.String("a", "", "account json file")
 	key := flag.String("k", "", "JSONBin API-key")
@@ -72,18 +80,21 @@ func main() {
 }
 
 func drawAccount(account *[]Entry, filePath string) error {
-	gainData := []chart.PointData{}
-	valuationData := []chart.PointData{}
-	for _, entry := range *account {
-		date := entry.Time.Format("2006-01-02")
-		gainData = append(gainData, chart.PointData{Date: date, Value: entry.Gain})
-		valuationData = append(valuationData, chart.PointData{Date: date, Value: entry.Valuation})
+	return chart.RenderFile(filePath, "ManualAccounter", accountGroups(*account)...)
+}
+
+// accountGroups builds the Gain and Valuation charts of one account.
+func accountGroups(account []Entry) []chart.Group {
+	gainData := make([]chart.PointData, 0, len(account))
+	valuationData := make([]chart.PointData, 0, len(account))
+	for _, entry := range account {
+		gainData = append(gainData, chart.PointData{Time: entry.Time, Value: entry.Gain})
+		valuationData = append(valuationData, chart.PointData{Time: entry.Time, Value: entry.Valuation})
 	}
-	return chart.Render(
-		chart.SeriesData{Name: "Gain", ChartData: gainData},
-		chart.SeriesData{Name: "Valuation", ChartData: valuationData},
-		filePath,
-	)
+	return []chart.Group{
+		{Title: "Gain", Series: []chart.SeriesData{{Name: "Gain", ChartData: gainData}}},
+		{Title: "Valuation", Series: []chart.SeriesData{{Name: "Valuation", ChartData: valuationData}}},
+	}
 }
 
 func getLocalAcconut(accountFileName string) (*[]Entry, error) {

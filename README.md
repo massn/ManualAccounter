@@ -34,6 +34,18 @@ committed to this one. The repository URL is set locally in `config.mk`
    Charts are written to `charts/` (git-ignored). The directory must exist
    beforehand.
 
+### Viewing charts in a browser
+
+```sh
+make serve   # or: ./main serve -addr 127.0.0.1:8080 -data data
+```
+
+Open http://127.0.0.1:8080/. The top page shows every `*.json` account in the
+data directory together with their daily total; `/account/<name>` shows one
+account. The JSON files are read on every request, so reload the page to see new
+entries. The server listens on localhost only by default; do not expose it
+publicly.
+
 ### Syncing data
 
 ```sh

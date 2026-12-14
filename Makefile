@@ -1,10 +1,13 @@
 -include config.mk
 DATA_DIR ?= data
 
-.PHONY: build data-clone data-pull data-push
+.PHONY: build serve data-clone data-pull data-push
 
 build:
 	go build -o main .
+
+serve: build
+	./main serve -data $(DATA_DIR)
 
 data-clone:
 	@test -n "$(DATA_REPO_URL)" || (echo "DATA_REPO_URL is not set. Copy config.mk.example to config.mk." && exit 1)
