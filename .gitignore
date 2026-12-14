@@ -1,2 +1,5 @@
 *.json
 *.html
+/data/
+/charts/
+/config.mk

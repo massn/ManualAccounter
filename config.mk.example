@@ -1,0 +1,5 @@
+# Copy to config.mk (git-ignored) and fill in.
+# URL of the private repository that holds the account history JSON files.
+DATA_REPO_URL =
+# Local checkout directory of the data repository.
+DATA_DIR = data
