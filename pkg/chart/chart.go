@@ -28,6 +28,8 @@ type PointData struct {
 type Group struct {
 	Title  string
 	Series []SeriesData
+	// LogScale draws the y axis on a log scale. Points with a non-positive value are skipped.
+	LogScale bool
 }
 
 // RenderFile writes a page with one chart per group to filePath.
@@ -61,6 +63,10 @@ func RenderPage(w io.Writer, title, header string, groups ...Group) error {
 }
 
 func line(g Group) *charts.Line {
+	yAxis := opts.YAxis{Scale: true}
+	if g.LogScale {
+		yAxis.Type = "log"
+	}
 	l := charts.NewLine()
 	l.SetGlobalOptions(
 		charts.WithInitializationOpts(opts.Initialization{
@@ -72,7 +78,7 @@ func line(g Group) *charts.Line {
 		charts.WithTooltipOpts(opts.Tooltip{Show: true, Trigger: "axis"}),
 		charts.WithLegendOpts(opts.Legend{Show: true, Right: "10%"}),
 		charts.WithXAxisOpts(opts.XAxis{Type: "time"}),
-		charts.WithYAxisOpts(opts.YAxis{Scale: true}),
+		charts.WithYAxisOpts(yAxis),
 		charts.WithDataZoomOpts(
 			opts.DataZoom{Type: "inside"},
 			opts.DataZoom{Type: "slider"},
@@ -81,6 +87,9 @@ func line(g Group) *charts.Line {
 	for _, s := range g.Series {
 		data := make([]opts.LineData, 0, len(s.ChartData))
 		for _, p := range s.ChartData {
+			if g.LogScale && p.Value <= 0 {
+				continue
+			}
 			data = append(data, opts.LineData{
 				Value:  []interface{}{p.Time.UnixMilli(), p.Value},
 				Symbol: "none",

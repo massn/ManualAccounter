@@ -35,7 +35,7 @@ func serve(args []string) error {
 			overviewGroup("Valuation", accounts, names, func(e Entry) float64 { return e.Valuation }),
 			overviewGroup("Gain", accounts, names, func(e Entry) float64 { return e.Gain }),
 		}
-		render(w, "All accounts", names, "", groups)
+		render(w, r, "All accounts", names, "", groups)
 	})
 	mux.HandleFunc("GET /account/{name}", func(w http.ResponseWriter, r *http.Request) {
 		accounts, names, err := loadAccounts(*dataDir)
@@ -49,7 +49,7 @@ func serve(args []string) error {
 			http.NotFound(w, r)
 			return
 		}
-		render(w, name, names, name, accountGroups(account))
+		render(w, r, name, names, name, accountGroups(account))
 	})
 
 	log.Printf("serving %s on http://%s", *dataDir, *addr)
@@ -136,10 +136,20 @@ func dailyTotal(accounts map[string][]Entry, names []string, value func(Entry) f
 	return points
 }
 
-func render(w http.ResponseWriter, title string, names []string, current string, groups []chart.Group) {
+func render(w http.ResponseWriter, r *http.Request, title string, names []string, current string, groups []chart.Group) {
+	logScale := r.URL.Query().Get("scale") == "log"
+	query := ""
+	if logScale {
+		query = "?scale=log"
+		for i := range groups {
+			groups[i].LogScale = true
+		}
+	}
+
 	var nav strings.Builder
 	nav.WriteString(`<nav style="font-family:sans-serif;margin:12px 2.5vw;">`)
 	link := func(href, label string, active bool) {
+		href += query
 		style := ""
 		if active {
 			style = ` style="font-weight:bold;"`
@@ -149,6 +159,15 @@ func render(w http.ResponseWriter, title string, names []string, current string,
 	link("/", "All", current == "")
 	for _, name := range names {
 		link("/account/"+url.PathEscape(name), name, name == current)
+	}
+	// Toggle between linear and log scale on the current page.
+	toggleHref, toggleLabel := r.URL.Path+"?scale=log", "Log scale"
+	if logScale {
+		toggleHref, toggleLabel = r.URL.Path, "Linear scale"
+	}
+	fmt.Fprintf(&nav, ` | <a href="%s">%s</a>`, html.EscapeString(toggleHref), toggleLabel)
+	if logScale {
+		nav.WriteString(` <small>(values &le; 0 are hidden)</small>`)
 	}
 	nav.WriteString(`</nav>`)
 
