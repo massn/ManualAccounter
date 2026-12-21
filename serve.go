@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -18,7 +19,12 @@ import (
 // serve starts an HTTP server that draws the accounts in the data directory.
 func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
-	addr := fs.String("addr", "127.0.0.1:8080", "listen address")
+	defaultAddr := "127.0.0.1:8080"
+	// portless (and similar tools) assign a port via $PORT.
+	if port := os.Getenv("PORT"); port != "" {
+		defaultAddr = "127.0.0.1:" + port
+	}
+	addr := fs.String("addr", defaultAddr, "listen address (default port taken from $PORT if set)")
 	dataDir := fs.String("data", "data", "directory of account json files")
 	if err := fs.Parse(args); err != nil {
 		return err

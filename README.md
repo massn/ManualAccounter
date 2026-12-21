@@ -34,13 +34,27 @@ committed to this one. The repository URL is set locally in `.env`
    Charts are written to `charts/` (git-ignored). The directory must exist
    beforehand.
 
+### Recording all accounts interactively
+
+```sh
+task input   # or: ./main input -data data
+```
+
+For every `*.json` account in the data directory, the last entry is shown and
+the current valuation and gain are asked (`1,234,567` style is accepted; leave
+the valuation empty to skip the account). After a confirmation, the new entries
+are appended with the current time.
+
 ### Viewing charts in a browser
 
 ```sh
-task serve   # or: ./main serve -addr 127.0.0.1:8080 -data data
+task serve         # via portless: https://manualaccounter.localhost
+task serve:plain   # or: ./main serve -addr 127.0.0.1:8080 -data data
 ```
 
-Open http://127.0.0.1:8080/. The top page shows every `*.json` account in the
+`task serve` runs the server through [portless](https://github.com/vercel-labs/portless)
+(`npm install -g portless`), so open https://manualaccounter.localhost/. Without
+portless, use `task serve:plain` and open http://127.0.0.1:8080/. The top page shows every `*.json` account in the
 data directory together with their daily total; `/account/<name>` shows one
 account. The JSON files are read on every request, so reload the page to see new
 entries. The server listens on localhost only by default; do not expose it

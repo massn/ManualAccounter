@@ -15,8 +15,21 @@ tasks:
     generates:
       - main
 
+  input:
+    desc: Enter the current valuation and gain of every account interactively
+    deps: [build]
+    interactive: true
+    cmds:
+      - ./main input -data "${DATA_DIR:-data}"
+
   serve:
-    desc: Start the chart server (extra flags after --, e.g. task serve -- -addr 127.0.0.1:9000)
+    desc: Start the chart server at https://manualaccounter.localhost via portless (extra flags after --)
+    deps: [build]
+    cmds:
+      - portless manualaccounter ./main serve -data "${DATA_DIR:-data}" {{.CLI_ARGS}}
+
+  serve:plain:
+    desc: Start the chart server without portless (extra flags after --, e.g. task serve:plain -- -addr 127.0.0.1:9000)
     deps: [build]
     cmds:
       - ./main serve -data "${DATA_DIR:-data}" {{.CLI_ARGS}}
