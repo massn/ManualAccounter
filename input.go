@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/term"
 )
 
 type pendingEntry struct {
@@ -114,9 +116,16 @@ func latestEntry(account []Entry) (Entry, bool) {
 
 // askAmount reads a number such as 1234567, 1,234,567 or -1234.5.
 // When allowEmpty is true an empty answer returns ok=false.
+// On a terminal, thousands separators are inserted while typing.
 func askAmount(in *bufio.Scanner, prompt string, allowEmpty bool) (float64, bool, error) {
 	for {
-		answer, err := ask(in, prompt)
+		var answer string
+		var err error
+		if term.IsTerminal(int(os.Stdin.Fd())) {
+			answer, err = readAmountLine(prompt)
+		} else {
+			answer, err = ask(in, prompt)
+		}
 		if err != nil {
 			return 0, false, err
 		}
@@ -142,9 +151,68 @@ func ask(in *bufio.Scanner, prompt string) (string, error) {
 	return strings.TrimSpace(in.Text()), nil
 }
 
+// readAmountLine reads a number in raw terminal mode and redraws the line with
+// thousands separators after every keystroke. It returns the digits without
+// separators.
+func readAmountLine(prompt string) (string, error) {
+	fd := int(os.Stdin.Fd())
+	state, err := term.MakeRaw(fd)
+	if err != nil {
+		return "", err
+	}
+	defer term.Restore(fd, state)
+
+	buf := []byte{}
+	redraw := func() {
+		fmt.Print("\r" + prompt + groupDigits(string(buf)) + "\x1b[K")
+	}
+	redraw()
+	b := make([]byte, 1)
+	for {
+		if _, err := os.Stdin.Read(b); err != nil {
+			return "", err
+		}
+		c := b[0]
+		switch {
+		case c == '\r' || c == '\n':
+			fmt.Print("\r\n")
+			return string(buf), nil
+		case c == 3: // Ctrl-C
+			fmt.Print("\r\n")
+			term.Restore(fd, state)
+			os.Exit(130)
+		case c == 4: // Ctrl-D
+			if len(buf) == 0 {
+				fmt.Print("\r\n")
+				return "", errors.New("input closed")
+			}
+		case c == 127 || c == 8: // Backspace
+			if len(buf) > 0 {
+				buf = buf[:len(buf)-1]
+			}
+		case c == 21: // Ctrl-U
+			buf = buf[:0]
+		case c >= '0' && c <= '9':
+			buf = append(buf, c)
+		case c == '-' && len(buf) == 0:
+			buf = append(buf, c)
+		case c == '.' && !strings.Contains(string(buf), "."):
+			buf = append(buf, c)
+		case c == 0x1b: // escape sequence such as arrow keys: ignore
+			continue
+		}
+		redraw()
+	}
+}
+
 // formatAmount formats a number with thousands separators, e.g. -1,234,567.89.
 func formatAmount(v float64) string {
-	s := strconv.FormatFloat(v, 'f', -1, 64)
+	return groupDigits(strconv.FormatFloat(v, 'f', -1, 64))
+}
+
+// groupDigits inserts thousands separators into the integer part of a numeric
+// string, keeping the sign and fractional part (even a trailing ".") as is.
+func groupDigits(s string) string {
 	sign := ""
 	if strings.HasPrefix(s, "-") {
 		sign, s = "-", s[1:]
